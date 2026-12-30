@@ -71,6 +71,21 @@ h1{font-size:1.5rem}
 <div class="card" data-a="cal"><ul id="lista"></ul></div>
 </main>
 <nav><button data-n="inicio">🏠 Início</button><button data-n="lancar">➕ Lançar</button><button data-n="cal">📅 Calendário</button></nav>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBhtCcmJt40ujmLmJuKNADLDRGDNUOhsTc",
+  authDomain: "financia-a7f67.firebaseapp.com",
+  projectId: "financia-a7f67",
+  storageBucket: "financia-a7f67.firebasestorage.app",
+  messagingSenderId: "725953495396",
+  appId: "1:725953495396:web:711dedb9a29495aba37a71",
+  measurementId: "G-0Y700TY4DE"
+};
+</script>
+
 <script>
 const $=id=>document.getElementById(id);
 const C={Gasto:['Lanche','Mercado','Moradia','Contas (luz, água, internet)','Transporte','Saúde','Lazer','Roupas','Educação','Outros'],Receita:['Salário','Renda extra','Presente','Outros']};
@@ -142,9 +157,22 @@ document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>aba(b.dataset.n))
 const abre=el('div');abre.id='abre';abre.append(document.querySelector('h1 svg').cloneNode(true),el('div','Finanças de Casais'),el('div','Vanessa e João'));document.body.append(abre);setTimeout(()=>abre.remove(),2200);
 $('data').value=iso(hoje);setTipo('Gasto');render();aba('inicio');
 (async()=>{
- try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
- if(db){db.collection('lancamentos').onSnapshot(s=>{itens=s.docs.map(d=>({...d.data(),id:d.id}));$('status').textContent='Dados compartilhados entre vocês';$('salvar').disabled=false;render()},()=>{$('status').textContent='Não foi possível carregar os dados. Abra a página novamente.'})}
- else{try{itens=JSON.parse(localStorage.getItem('fin'))||[]}catch(e){}$('status').textContent='Salvando somente neste aparelho';$('salvar').disabled=false;render()}
+ try{
+  if(typeof firebase!=='undefined'&&typeof firebaseConfig!=='undefined'){
+   if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+   db=firebase.firestore();
+  }
+ }catch(e){db=null;$('status').textContent='Erro Firebase: '+(e&&e.message?e.message:e)}
+ if(db){
+  db.collection('lancamentos').onSnapshot(
+   s=>{itens=s.docs.map(d=>({...d.data(),id:d.id}));$('status').textContent='Dados compartilhados entre vocês';$('salvar').disabled=false;render()},
+   e=>{$('status').textContent='Erro de permissão no Firestore. Confira as Rules.'}
+  );
+ }else{
+  try{itens=JSON.parse(localStorage.getItem('fin'))||[]}catch(e){}
+  if(!$('status').textContent.startsWith('Erro Firebase:'))$('status').textContent='Salvando somente neste aparelho';
+  $('salvar').disabled=false;render();
+ }
 })();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body></html>
